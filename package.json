@@ -1,0 +1,13 @@
+{
+  "name": "synergy-siege",
+  "description": "Synergy Siege 3D tower defense",
+  "scripts": {
+    "test": "playwright test --grep-invert @balance",
+    "test:balance": "playwright test --grep @balance",
+    "bots": "node tests/run-bots.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0"
+  },
+  "private": true
+}

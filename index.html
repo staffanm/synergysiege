@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SYNERGY SIEGE 3D — Tactical Corporate Tower Defense</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- TOP EXECUTIVE HUD BAR -->
+    <header id="hud-top">
+      <div class="brand">
+        <span class="brand-icon">☕</span>
+        <div class="brand-text">
+          <h1>SYNERGY SIEGE <span class="badge-3d">3D</span></h1>
+          <span class="brand-sub">Protect the Sacred Espresso Machine</span>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill stat-budget" title="Q4 Budget (spend on towers & upgrades)">
+          <span class="stat-icon" style="color:#34d399;font-weight:900">$</span>
+          <div>
+            <div class="stat-label">BUDGET</div>
+            <div class="stat-val" id="ui-budget">$330</div>
+          </div>
+        </div>
+        <div class="stat-pill stat-sanity" title="Espresso Machine Integrity (Lives)">
+          <span class="stat-icon" style="color:#f5b942">☕</span>
+          <div>
+            <div class="stat-label">ESPRESSO HP</div>
+            <div class="stat-val" id="ui-lives">18</div>
+          </div>
+        </div>
+        <div class="stat-pill stat-wave" title="Current Sprint / Wave">
+          <span class="stat-icon" style="color:#38bdf8;font-weight:900">#</span>
+          <div>
+            <div class="stat-label">SPRINT</div>
+            <div class="stat-val" id="ui-wave">0 / 50</div>
+          </div>
+        </div>
+        <div class="stat-pill stat-sp" title="Story Points (unlock Q4 Roadmap Tech Tree)">
+          <span class="stat-icon" style="color:#a78bfa">⚡</span>
+          <div>
+            <div class="stat-label">STORY PTS</div>
+            <div class="stat-val" id="ui-sp">0</div>
+          </div>
+        </div>
+        <div class="stat-pill stat-score" title="Score (kills, Sprints, perfect Sprints, bosses)">
+          <span class="stat-icon" style="color:#fde047">★</span>
+          <div>
+            <div class="stat-label">SCORE</div>
+            <div class="stat-val" id="ui-score">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="btn-tech" class="btn btn-tech" title="Open Q4 Roadmap Tech Tree (U)">
+          ◆ Q4 Roadmap <span id="tech-badge" class="badge hidden">!</span>
+        </button>
+        <button id="btn-cam" class="btn btn-icon" title="Reset 3D Camera (C)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+        </button>
+        <div class="speed-group">
+          <button id="btn-pause" class="btn btn-icon" title="Pause / Resume (Space)">||</button>
+          <button id="btn-speed" class="btn btn-speed" title="Toggle Game Speed (F)">1x</button>
+        </div>
+        <button id="btn-audio" class="btn btn-icon" title="Toggle Sound FX">SFX</button>
+        <button id="btn-music" class="btn btn-icon" title="Toggle Telephone Hold Muzak">♫</button>
+        <button id="btn-menu" class="btn btn-icon" title="Map & Menu">☰</button>
+      </div>
+    </header>
+
+    <!-- MAIN GAME WORKSPACE -->
+    <main id="workspace">
+      <!-- LEFT / CENTER 3D STAGE -->
+      <section id="stage-wrap">
+        <div id="webgl-container"></div>
+        <canvas id="overlay-canvas"></canvas>
+
+        <!-- FLOATING WAVE CALLER & PREVIEW -->
+        <div id="wave-bar">
+          <div class="wave-row">
+            <button id="btn-next-wave" class="btn btn-primary pulse-glow">
+              ▶ START SPRINT 1
+            </button>
+            <div id="wave-preview" class="wave-preview"></div>
+          </div>
+          <div id="offer-row" class="offer-row hidden"></div>
+        </div>
+
+        <!-- CAMERA HINT -->
+        <div id="cam-hint">Right-Drag / A-D: Orbit 3D • Scroll: Zoom • C: Reset</div>
+
+        <!-- ACTIVE COMMANDER ABILITIES -->
+        <div id="abilities-bar">
+          <button class="ability-btn" data-ability="decline" title="Hotkey: 1 — Freeze & slow all corporate threats for 4s">
+            <span class="ab-key">1</span>
+            <span class="ab-icon" style="color:#f87171">⊘</span>
+            <span class="ab-name">Decline All</span>
+            <span class="ab-cd" id="cd-decline">READY</span>
+          </button>
+          <button class="ability-btn" data-ability="coffee" title="Hotkey: 2 — Overclock all towers +75% fire rate for 5.5s">
+            <span class="ab-key">2</span>
+            <span class="ab-icon" style="color:#fbbf24">⚡</span>
+            <span class="ab-name">Double Shot</span>
+            <span class="ab-cd" id="cd-coffee">READY</span>
+          </button>
+          <button class="ability-btn" data-ability="alarm" title="Hotkey: 3 — Aim the Fire Alarm, then click: heavy damage, shield break & knockback in an area">
+            <span class="ab-key">3</span>
+            <span class="ab-icon" style="color:#ef4444">▲</span>
+            <span class="ab-name">Fire Alarm</span>
+            <span class="ab-cd" id="cd-alarm">READY</span>
+          </button>
+        </div>
+
+        <!-- SLACK-STYLE HUMOROUS NEWS TICKER -->
+        <div id="slack-ticker">
+          <span class="slack-channel">#war-room</span>
+          <span id="slack-msg">Welcome to Q4! Claim High Ground platforms (+22% Range, +12% DMG) and watch out for Ghost Consultants!</span>
+        </div>
+
+        <!-- PLACEMENT / TOOLTIP BANNER -->
+        <div id="placement-hint" class="hidden"></div>
+      </section>
+
+      <!-- RIGHT SIDEBAR: TOWER SHOP & INSPECTOR -->
+      <aside id="sidebar">
+        <!-- TOWER SHOP -->
+        <div id="panel-shop" class="sidebar-section">
+          <div class="section-header">
+            <h2>DEPLOY DEFENSES</h2>
+            <span class="hint-tag">Keys Q–Y, I, O • More towers cost more</span>
+          </div>
+          <div id="tower-shop-grid" class="tower-grid"></div>
+        </div>
+
+        <!-- SELECTED WALL INSPECTOR -->
+        <div id="panel-wall" class="sidebar-section hidden">
+          <div class="section-header">
+            <h2 id="wall-title">Cubicle Partition</h2>
+            <button id="wall-close" class="btn-tiny">✕</button>
+          </div>
+          <p class="insp-quote" id="wall-desc">Blocks ground line of sight and Sync jamming.</p>
+          <div class="insp-actions">
+            <button id="btn-move-wall" class="btn btn-tech">Move</button>
+          </div>
+        </div>
+
+        <!-- SELECTED TOWER INSPECTOR -->
+        <div id="panel-inspector" class="sidebar-section hidden">
+          <div class="section-header">
+            <h2 id="insp-name">Tower Name</h2>
+            <button id="insp-close" class="btn-tiny">✕</button>
+          </div>
+          <div class="insp-meta">
+            <span id="insp-tier" class="tier-badge">Tier 1</span>
+            <span id="insp-hg" class="hg-badge hidden">▲ HIGH GROUND</span>
+            <span id="insp-kills" class="kills-badge">0 KPIs</span>
+          </div>
+          <div class="rank-row">
+            <div class="rank-head"><span id="insp-rank">★ Associate</span><span id="insp-xp">0 / 12 XP</span></div>
+            <div class="rank-bar"><div id="insp-xp-fill" class="rank-fill"></div></div>
+          </div>
+          <p id="insp-quote" class="insp-quote">"Per my last email..."</p>
+          <div id="insp-stats" class="insp-stats"></div>
+
+          <div class="insp-target-row" id="insp-target-wrap">
+            <span>Target:</span>
+            <div class="target-pills" id="insp-target-pills">
+              <button data-target="first">First</button>
+              <button data-target="strong">Strong</button>
+              <button data-target="last">Last</button>
+              <button data-target="close">Close</button>
+            </div>
+          </div>
+
+          <div id="insp-upgrades" class="insp-upgrades"></div>
+
+          <div class="insp-actions">
+            <button id="btn-sell-tower" class="btn btn-danger">Downsize (+$0)</button>
+          </div>
+        </div>
+
+        <!-- SELECTED ENEMY INSPECTOR -->
+        <div id="panel-enemy" class="sidebar-section hidden">
+          <div class="section-header">
+            <h2 id="enemy-name">Enemy</h2>
+            <button id="enemy-close" class="btn-tiny">✕</button>
+          </div>
+          <div class="insp-meta">
+            <span id="enemy-kind" class="tier-badge">Enemy</span>
+            <span id="enemy-lives" class="kills-badge">-1 ☕</span>
+          </div>
+          <div class="rank-row">
+            <div class="rank-head"><span>HP</span><span id="enemy-hp">0 / 0</span></div>
+            <div class="rank-bar"><div id="enemy-hp-fill" class="rank-fill enemy-hp-fill"></div></div>
+          </div>
+          <div class="rank-row" id="enemy-shield-row">
+            <div class="rank-head"><span>NDA Shield</span><span id="enemy-shield">0 / 0</span></div>
+            <div class="rank-bar"><div id="enemy-shield-fill" class="rank-fill enemy-shield-fill"></div></div>
+          </div>
+          <div id="enemy-stats" class="insp-stats"></div>
+          <ul id="enemy-abilities" class="enemy-list"></ul>
+          <div id="enemy-status" class="enemy-status"></div>
+          <p id="enemy-quote" class="insp-quote"></p>
+        </div>
+
+        <!-- TACTICAL BRIEFING / COUNTERPLAY -->
+        <div id="panel-synergies" class="sidebar-section compact">
+          <div class="section-header">
+            <h2>TACTICAL COUNTERPLAY</h2>
+          </div>
+          <ul class="synergy-list">
+            <li><span class="syn-tag gold">▲ HIGH GROUND</span> Elevated tables: <b>+22% Range, +12% DMG &amp; shoot over walls</b>!</li>
+            <li><span class="syn-tag">■ CUBICLES</span> Block ground LOS! Use <b>High Ground</b> or <b>Post-it Mortar</b>.</li>
+            <li><span class="syn-tag cyan">◎ STEALTH</span> Revealed by <b>IT Firewall</b> Wi-Fi radar or <b>Post-it</b> splash.</li>
+            <li><span class="syn-tag blue">◆ NDA SHIELD</span> Blocks burst hits; shred with <b>AirPods</b> / <b>Firewall</b>.</li>
+            <li><span class="syn-tag red">✕ JAMMER</span> Syncs slow nearest tower <b>-45%</b>! Focus them down.</li>
+            <li><span class="syn-tag">▮ WALLS</span> Cubicle walls <b>block Sync jamming</b>. Move them between Sprints.</li>
+          </ul>
+        </div>
+
+        <!-- COMBO DISCOVERY LIST -->
+        <div id="panel-combos" class="sidebar-section compact">
+          <div class="section-header">
+            <h2>TOWER COMBOS</h2>
+            <span class="hint-tag" id="combo-count">0 / 7</span>
+          </div>
+          <ul id="combo-list" class="combo-list"></ul>
+        </div>
+
+      </aside>
+    </main>
+  </div>
+
+  <!-- START / MAP SELECT MODAL -->
+  <div id="modal-start" class="modal-backdrop">
+    <div class="modal-card modal-start-card">
+      <div class="modal-hero">
+        <div class="hero-badge">🏢 3D TACTICAL CORPORATE TOWER DEFENSE</div>
+        <h1>SYNERGY SIEGE 3D</h1>
+        <p class="hero-tagline">
+          Outsmart <b>Stealth Ghost Consultants</b>, shatter <b>NDA Legal Shields</b>, stop <b>Tower-Jamming Syncs</b>,
+          and claim <b>3D High Ground Mezzanines</b> to protect the Sacred Espresso Machine.
+        </p>
+      </div>
+
+      <div id="resume-wrap" class="resume-wrap hidden">
+        <div>
+          <strong>Saved quarter found</strong>
+          <span id="resume-info"></span>
+        </div>
+        <button id="btn-resume" class="btn btn-primary">▶ Resume</button>
+      </div>
+
+      <div class="daily-card">
+        <div>
+          <strong>📅 Daily Challenge — <span id="daily-date"></span></strong>
+          <span id="daily-info"></span>
+        </div>
+        <button id="btn-daily" class="btn btn-tech">Play Daily</button>
+      </div>
+
+      <div class="start-section">
+        <h3>1. Choose Your 3D Office Floorplan</h3>
+        <div id="map-cards" class="map-cards"></div>
+      </div>
+
+      <div class="start-section">
+        <h3>2. Choose Work-Life Balance (Difficulty)</h3>
+        <div id="diff-cards" class="diff-cards"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-launch-game" class="btn btn-primary btn-lg">☕ CLOCK IN &amp; DEFEND</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Q4 ROADMAP TECH TREE MODAL -->
+  <div id="modal-tech" class="modal-backdrop hidden">
+    <div class="modal-card modal-tech-card">
+      <div class="modal-header">
+        <div>
+          <h2>🧠 Q4 ROADMAP — GLOBAL TECH TREE</h2>
+          <p class="modal-sub">Spend Story Points earned from Sprints to permanently upgrade your office.</p>
+        </div>
+        <div class="tech-header-right">
+          <div class="sp-pill">⚡ <span id="modal-sp">0</span> Story Points</div>
+          <button id="btn-close-tech" class="btn btn-icon">✕</button>
+        </div>
+      </div>
+
+      <div id="tech-branches" class="tech-branches"></div>
+    </div>
+  </div>
+
+  <!-- POST-BOSS PERK DRAFT MODAL -->
+  <div id="modal-draft" class="modal-backdrop hidden">
+    <div class="modal-card modal-draft-card">
+      <h2>🎉 BOSS DEFEATED — CHOOSE A PERK</h2>
+      <p class="modal-sub">The board is impressed. Pick one permanent perk for this quarter. Perks stack.</p>
+      <div id="draft-cards" class="draft-cards"></div>
+    </div>
+  </div>
+
+  <!-- VICTORY / GAME OVER MODAL -->
+  <div id="modal-end" class="modal-backdrop hidden">
+    <div class="modal-card modal-end-card">
+      <div id="end-icon" class="end-icon">🏆</div>
+      <h2 id="end-title">QUARTERLY TARGETS EXCEEDED!</h2>
+      <p id="end-desc"></p>
+      <div id="end-record" class="end-record hidden"></div>
+      <div id="end-stats" class="end-stats"></div>
+      <div class="modal-footer">
+        <button id="btn-endless" class="btn btn-tech hidden">♾️ Enter Overtime (Endless Mode)</button>
+        <button id="btn-restart" class="btn btn-primary">🔄 New Quarter</button>
+        <button id="btn-change-map" class="btn">🗺️ Change Office</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/lib/three.min.js"></script>
+  <script src="js/cel.js"></script>
+  <script src="js/assets3d.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
